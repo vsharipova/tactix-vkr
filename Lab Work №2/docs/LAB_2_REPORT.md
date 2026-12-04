@@ -64,7 +64,7 @@
 
 ### Диаграмма
 
-![Containers](./02-containers.png)
+![Containers](./02-container.png)
 
 ### Описание контейнеров
 
