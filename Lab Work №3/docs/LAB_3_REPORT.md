@@ -20,13 +20,13 @@
 
 ## Краткое описание выбранного варианта использования
 
-Выбран ВИ-06 [ФТ-06] «Персональные рекомендации» - это самый насыщенный деловой логикой сценарий системы «TactiX»: он собирает данные из учета матчей/тренировок (ФТ-02, ФТ-03), аналитики (ФТ-05), брифингов (ФТ-04), обращается к ИИ-модулю рекомендаций (ФТ-06, ФТ-08) и сохраняет результат в план тренировочного цикла (ФТ-09). В сценарии участвуют компоненты `RecommendationController`, `RecommendationService`, `AnalyticsService`, `RecommendationRepository`, `RecommendationEngine` (предметная область) и внешний `AI Inference Service`. Именно здесь проще всего показать сквозной срез через все слои (контроллер - служба - домен - хранилище - БД) и продемонстрировать принципы проектирования.
+Выбран ФТ-06 «Персональные рекомендации» - это самый насыщенный деловой логикой сценарий системы «TactiX»: он собирает данные из учета матчей/тренировок (ФТ-02, ФТ-03), аналитики (ФТ-05), брифингов (ФТ-04), обращается к ИИ-модулю рекомендаций (ФТ-06, ФТ-08) и сохраняет результат в план тренировочного цикла (ФТ-09). В сценарии участвуют компоненты `RecommendationController`, `RecommendationService`, `AnalyticsService`, `RecommendationRepository`, `RecommendationEngine` (предметная область) и внешний `AI Inference Service`. Именно здесь проще всего показать сквозной срез через все слои (контроллер - служба - домен - хранилище - БД) и продемонстрировать принципы проектирования.
 
 ---
 
 ## 1. Диаграмма контейнеров
 
-Использована диаграмма контейнеров из ЛР №2. Для детализации выбран контейнер **API Backend** (ASP.NET Core 8) - он реализует ВИ-06 и оркестрирует вызов AI Inference Service.
+Использована диаграмма контейнеров из ЛР №2. Для детализации выбран контейнер **API Backend** (ASP.NET Core 8) - он реализует ФТ-06 и оркестрирует вызов AI Inference Service.
 
 ![Диаграмма контейнеров](./02-containers.png)
 
@@ -53,93 +53,43 @@
 
 ## 3. Диаграмма последовательностей
 
-Показан сценарий ВИ-06 «Персональные рекомендации»: от запроса мобильного клиента до возврата списка рекомендаций. Использованы действительные компоненты модели C4 из п.2. Есть альтернативная ветвь `alt` - недостаточно данных для рекомендаций.
+Показан сценарий «Персональные рекомендации»: от запроса мобильного клиента до возврата списка рекомендаций. Использованы действительные компоненты модели C4 из п.2. Есть альтернативная ветвь `alt` - недостаточно данных для рекомендаций.
 
 ![Диаграмма последовательности](./sequence_api.png)
 
 ## 4. Модель базы данных
 
-Модель содержит 5 сущностей, покрывающих сценарий ВИ-06 «Персональные рекомендации».
+Модель содержит 5 сущностей, покрывающих сценарий «Персональные рекомендации».
 
-![Базы данных](./docs/db-classes.png)
+**Пояснения:** 
+Пять сущностей покрывают сценарий: `USERS` - владелец данных; `MATCHES` и `TRAININGS` - источники результатов (1..* у пользователя); `BRIEFINGS` - упражнения (0..1 у результата, т.к. результат может быть без брифинга); `RECOMMENDATIONS` - сгенерированные рекомендации (1..* у пользователя). Кратности заданы в нотации Crow's Foot. PK/FK и обязательность (`NOT NULL`/`NULL`) указаны в атрибутах, уникальность email - маркером `UK`.
 
-```mermaid
-erDiagram
-    USERS ||--o{ MATCHES : "проводит"
-    USERS ||--o{ TRAININGS : "проводит"
-    USERS ||--o{ BRIEFINGS : "создаёт"
-    USERS ||--o{ RECOMMENDATIONS : "получает"
-    BRIEFINGS ||--o{ MATCHES : "используется в"
-    BRIEFINGS ||--o{ TRAININGS : "используется в"
-    RECOMMENDATIONS }o--|| BRIEFINGS : "ссылается на"
-
-    USERS {
-        uuid id PK
-        string email UK "NOT NULL"
-        string password_hash "NOT NULL"
-        string role "NOT NULL"
-        timestamp created_at "NOT NULL"
-    }
-    MATCHES {
-        uuid id PK
-        uuid user_id FK "NOT NULL"
-        uuid briefing_id FK "NULL"
-        date match_date "NOT NULL"
-        float hit_factor "NOT NULL"
-        int time_ms "NOT NULL"
-        int hits "NOT NULL"
-    }
-    TRAININGS {
-        uuid id PK
-        uuid user_id FK "NOT NULL"
-        uuid briefing_id FK "NULL"
-        date training_date "NOT NULL"
-        string type "NOT NULL"
-        float hit_factor "NULL"
-        int time_ms "NULL"
-    }
-    BRIEFINGS {
-        uuid id PK
-        uuid user_id FK "NOT NULL"
-        string name "NOT NULL"
-        json layout "NOT NULL"
-        timestamp created_at "NOT NULL"
-    }
-    RECOMMENDATIONS {
-        uuid id PK
-        uuid user_id FK "NOT NULL"
-        uuid briefing_id FK "NULL"
-        string text "NOT NULL"
-        string source "NOT NULL"
-        timestamp created_at "NOT NULL"
-    }
+![Модель базы данных](./bd_tactix.png)
 
 ## 5. Применение основных принципов разработки
 
-## 5. Применение основных принципов разработки
-
-Ниже представлен сквозной срез варианта использования **ВИ-06 [ФТ-06] Персональные рекомендации** через все слои (Controller - Service - Domain - Repository - DB + AI Client). Код написан на C# (ASP.NET Core 8).
+Ниже представлен сквозной срез варианта использования **ФТ-06 Персональные рекомендации** через все слои (Controller - Service - Domain - Repository - DB + AI Client). Код написан на C# (ASP.NET Core 8).
 
 | Принцип | Где применён (файл/слой) | Фрагмент кода | Что именно это даёт |
 |---|---|---|---|
-| **KISS** (делай проще) | `RecommendationEngine.cs` | ```csharp<br>public IReadOnlyList<RecommendationDraft> Generate(ProgressSummary summary, IReadOnlyList<Briefing> briefings)<br>{<br>    var drafts = new List<RecommendationDraft>();<br>    if (summary.HitFactorAvg < summary.TargetHitFactor)<br>        drafts.Add(new RecommendationDraft("Тренировать скорость: Hit Factor ниже цели", RecommendationSource.Rule));<br>    if (summary.TimeAvgMs > summary.TargetTimeMs)<br>        drafts.Add(new RecommendationDraft("Отработать скорость прохождения упражнения", RecommendationSource.Rule));<br>    foreach (var b in briefings.Where(b => b.IsWeakPoint(summary)))<br>        drafts.Add(new RecommendationDraft($"Повторить брифинг «{b.Name}»", RecommendationSource.Rule));<br>    return drafts;<br>}<br>``` | Правила рекомендаций сформулированы прямолинейно, без преждевременных абстракций. Читается за минуту, легко тестируется. Сложная ML-логика вынесена во внешний AI-сервис. |
-| **YAGNI** (не понадобится — не делай) | `RecommendationService.cs` | ```csharp<br>// Осознанно НЕ реализовано в текущей итерации:<br>// - ICacheService для рекомендаций (нет NFR на скорость)<br>// - RecommendationVersioning (нет требования аудита)<br>// - A/B-тестирование правил (нет продуктовой гипотезы)<br>// - PDF-экспорт (ФТ-14 — Won't, граница итерации)<br>``` | Не тратим бюджет ВКР на инфраструктуру, которая не подтверждена требованиями. Каждое «не делаем» привязано к конкретному FR/NFR из ЛР №1. |
-| **DRY** (не повторяйся) | `AnalyticsService.cs` | ```csharp<br>public async Task<ProgressSummary> GetProgressSummaryAsync(Guid userId, DateOnly since, CancellationToken ct)<br>{<br>    var records = await _results.FetchAsync(userId, since, ct);<br>    if (records.Count == 0) return ProgressSummary.Empty;<br>    return new ProgressSummary(<br>        HitFactorAvg: records.Average(r => r.HitFactor),<br>        TimeAvgMs: (int)records.Average(r => r.TimeMs),<br>        Trend: CalculateTrend(records));<br>}<br>``` | Формула среднего Hit Factor и расчёт тренда живут в одном месте. И `RecommendationService`, и web-аналитика вызывают один и тот же метод. |
-| **SRP** (единственная ответственность) | `RecommendationController.cs` | ```csharp<br>[HttpGet]<br>public async Task<ActionResult<IReadOnlyList<RecommendationDto>>> Get(<br>    [FromQuery] Guid userId, [FromQuery] DateOnly? since, CancellationToken ct)<br>{<br>    var result = await _service.GetRecommendationsAsync(userId, since ?? DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(-1)), ct);<br>    return Ok(result.Select(RecommendationDto.FromDomain));<br>}<br>``` | Контроллер не знает про БД, сервис не знает про SQL, движок не знает про HTTP и gRPC, репозиторий не знает про бизнес-правила. |
-| **OCP** (открытость/закрытость) | `RecommendationEngine.cs` + `IRecommendationRule` | ```csharp<br>public interface IRecommendationRule<br>{<br>    bool IsApplicable(ProgressSummary summary, Briefing briefing);<br>    RecommendationDraft Create(ProgressSummary summary, Briefing briefing);<br>}<br><br>public sealed class WeakPointRule : IRecommendationRule<br>{<br>    public bool IsApplicable(ProgressSummary s, Briefing b) => b.IsWeakPoint(s);<br>    public RecommendationDraft Create(ProgressSummary s, Briefing b)<br>        => new($"Повторить брифинг «{b.Name}»", RecommendationSource.Rule);<br>}<br>``` | Чтобы добавить новое правило рекомендаций, не нужно править `RecommendationEngine` — достаточно добавить класс. Движок закрыт для модификации, открыт для расширения. |
-| **LSP** (подстановка Барбары Лисков) | `IAIRecommendationClient.cs` | ```csharp<br>public interface IAIRecommendationClient<br>{<br>    Task<IReadOnlyList<Recommendation>> EnrichAsync(Guid userId, IReadOnlyList<RecommendationDraft> drafts, CancellationToken ct);<br>}<br><br>public sealed class FakeAIRecommendationClient : IAIRecommendationClient<br>{<br>    public Task<IReadOnlyList<Recommendation>> EnrichAsync(Guid userId, IReadOnlyList<RecommendationDraft> drafts, CancellationToken ct)<br>        => Task.FromResult<IReadOnlyList<Recommendation>>(drafts.Select(d => new Recommendation(d.Text, d.Source, DateTime.UtcNow)).ToList());<br>}<br>``` | `FakeAIRecommendationClient` полностью подставляется вместо `GrpcAIRecommendationClient` без изменения `RecommendationService`. Позволяет тестировать без поднятого AI-сервиса. |
-| **ISP** (разделение интерфейсов) | `Repositories/` | ```csharp<br>public interface IRecommendationRepository<br>{<br>    Task<IReadOnlyList<Recommendation>> SaveAsync(Guid userId, IReadOnlyList<Recommendation> items, CancellationToken ct);<br>    Task<IReadOnlyList<Recommendation>> GetByUserAsync(Guid userId, CancellationToken ct);<br>}<br><br>public interface IResultRepository<br>{<br>    Task<IReadOnlyList<ResultRecord>> FetchAsync(Guid userId, DateOnly since, CancellationToken ct);<br>}<br>``` | `RecommendationService` зависит только от `IRecommendationRepository` и не «тащит» за собой методы аналитики. Никто не обязан реализовывать «толстый» интерфейс. |
-| **DIP** (инверсия зависимостей) | `RecommendationService.cs` + `Program.cs` | ```csharp<br>public sealed class RecommendationService : IRecommendationService<br>{<br>    private readonly IAnalyticsService _analytics;      // абстракция<br>    private readonly IRecommendationEngine _engine;     // абстракция<br>    private readonly IAIRecommendationClient _ai;       // абстракция<br>    private readonly IRecommendationRepository _repo;   // абстракция<br>    // ... конструктор ...<br>}<br><br>// Program.cs<br>builder.Services.AddScoped<IAIRecommendationClient, GrpcAIRecommendationClient>();<br>builder.Services.AddScoped<IRecommendationRepository, RecommendationRepository>();<br>``` | Модуль рекомендаций не зависит от конкретных реализаций (EF Core, gRPC, PostgreSQL). Конкретика выбирается в `Program.cs` (composition root). |
+| **KISS** (делай проще) | `RecommendationEngine.cs` | `if (summary.HitFactorAvg < summary.TargetHitFactor)`<br>`    drafts.Add(new("Тренировать скорость", Rule));` | Простые `if-else` правила вместо сложной логики. Читается за секунду. |
+| **YAGNI** (не понадобится — не делай) | `RecommendationService.cs` | `// НЕ реализовано: CacheService, A/B тесты, PDF-экспорт.` | Не тратим время на фичи, которых нет в требованиях (ЛР №1). |
+| **DRY** (не повторяйся) | `AnalyticsService.cs` | `return new ProgressSummary(`<br>`    HitFactorAvg: records.Average(r => r.HitFactor)`<br>`);` | Расчет среднего Hit Factor в одном месте. И для аналитики, и для рекомендаций. |
+| **SRP** (единственная ответственность) | `RecommendationController.cs` | `var result = await _service.GetRecommendationsAsync(userId, ct);`<br>`return Ok(result);` | Контроллер только принимает HTTP. Вся логика в сервисе. |
+| **OCP** (открытость/закрытость) | `IRecommendationRule.cs` | `public interface IRecommendationRule {`<br>`    bool IsApplicable(...);`<br>`    RecommendationDraft Create(...);`<br>`}` | Чтобы добавить правило, создаем новый класс, не трогая движок. |
+| **LSP** (подстановка Барбары Лисков) | `IAIRecommendationClient.cs` | `public sealed class FakeAIRecommendationClient : IAIRecommendationClient { ... }` | `Fake`-клиент подставляется вместо реального gRPC без поломки сервиса. |
+| **ISP** (разделение интерфейсов) | `Repositories/` | `public interface IRecommendationRepository { ... }`<br>`public interface IResultRepository { ... }` | Отдельные узкие интерфейсы для разных функций и методов. Никакая из функций не берет на себя чужую работу. |
+| **DIP** (инверсия зависимостей) | `RecommendationService.cs` | `public RecommendationService(IAnalyticsService analytics, IRecommendationRepository repo) { ... }` | Сервис зависит от абстракций (интерфейсов), а не от конкретных классов БД. |
 
 ## 6. Дополнительные принципы разработки
 
 ### 6.1 BDUF — масштабное проектирование прежде всего
 
-**Что это:** Подход, при котором система полностью проектируется «сверху вниз» до начала реализации — все диаграммы, все интерфейсы, все схемы БД фиксируются заранее.
+**Что это:** Подход, при котором система полностью проектируется «сверху вниз» до начала реализации - все диаграммы, все интерфейсы, все схемы БД фиксируются заранее.
 
-**Применимость в проекте:** Для ВКР «TactiX» BDUF частично применим: модель C4 (ЛР №2), ERD (п.4) и контракты ключевых интерфейсов (`IRecommendationService`, `IAIRecommendationClient`, `IRecommendationRepository`) зафиксированы до кода — это оправдано, потому что ВКР защищается по документации, и архитектура должна быть видна заранее.
+**Применимость в проекте:** Для «TactiX» BDUF частично применим: модель C4 (ЛР №2), ERD (п.4) и контракты ключевых интерфейсов (`IRecommendationService`, `IAIRecommendationClient`, `IRecommendationRepository`) зафиксированы до кода, потому что архитектура должна быть видна заранее для правильной разработки.
 
-**Заключение:** Применяем **частично** — на уровне архитектурных контрактов и модели данных, но **отклоняем** для деталей реализации ИИ-модулей (CV-модель, промпты чат-бота), потому что они требуют экспериментов и итераций; жёсткий BDUF там привёл бы к переписыванию.
+**Заключение:** Применяем **частично** - на уровне архитектурных контрактов и модели данных, но **отклоняем** для деталей реализации ИИ-модулей (CV-модель, промпты чат-бота), потому что они требуют экспериментов и итераций.
 
 ### 6.2 SoC — разделение ответственности
 
@@ -147,20 +97,20 @@ erDiagram
 
 **Применимость в проекте:** SoC реализован на всех уровнях: C4-контейнеры разделены на клиентов, API, worker, AI-сервис и хранилища (ЛР №2); внутри API — на контроллеры, сервисы, домен, репозитории, интеграции (п.2); в коде — `RecommendationController` (HTTP), `RecommendationService` (оркестрация), `RecommendationEngine` (правила), `RecommendationRepository` (SQL), `AIClient` (gRPC).
 
-**Заключение:** **Применяем** — SoC лежит в основе всей архитектуры и прямо поддерживает SRP на уровне классов и NFR-02 (изоляция ИИ-нагрузки в отдельном контейнере).
+**Заключение:** **Применяем**, так как SoC лежит в основе всей архитектуры и прямо поддерживает SRP на уровне классов и NFR-02 (изоляция ИИ-нагрузки в отдельном контейнере).
 
 ### 6.3 MVP — минимально жизнеспособный продукт
 
 **Что это:** Подход, при котором сначала выпускается минимальная версия продукта, решающая ключевую проблему пользователя, а остальные функции добавляются по обратной связи.
 
-**Применимость в проекте:** MVP «TactiX» — это учёт матчей/тренировок (ФТ-02, ФТ-03) + базовая аналитика (ФТ-05) + rule-based рекомендации (ФТ-06). Этот срез уже есть в курсовой и работает. ИИ-модули (ФТ-07…ФТ-10) и мобильный клиент (ФТ-11) добавляются итеративно поверх MVP.
+**Применимость в проекте:** MVP «TactiX» - это учет матчей/тренировок (ФТ-02, ФТ-03) + базовая аналитика (ФТ-05) + рекомендации (ФТ-06). Этот срез уже работает. ИИ-модули (ФТ-07…ФТ-10) и мобильный клиент (ФТ-11) добавляются итеративно поверх MVP.
 
-**Заключение:** **Применяем** — MVP зафиксирован в ЛР №1 через MoSCoW (Must — ядро), а ВКР расширяет его Should/Could-функциями. Это снижает риск «широко, но мелко».
+**Заключение:** **Применяем**, так как MVP зафиксирован в ЛР №1 через MoSCoW (Must — ядро), а ВКР расширяет его Should/Could-функциями. Это снижает риск «широко, но мелко».
 
 ### 6.4 PoC — доказательство концепции
 
 **Что это:** Реализация минимального прототипа, который доказывает, что техническое решение осуществимо (например, что CV-модель вообще детектирует попадания на видео), до вложения сил в полноценную реализацию.
 
-**Применимость в проекте:** PoC критичен для CV-модуля (ФТ-07): до проектирования полного пайплайна нужно доказать, что YOLOv8/MediaPipe дают приемлемое качество на реальных видео тренировок. Аналогично — PoC чат-бота (ФТ-10) на выбранной LLM. Rule-based рекомендации (ФТ-06) в PoC не нуждаются — они уже реализованы в MVP.
+**Применимость в проекте:** PoC критичен для CV-модуля (ФТ-07): до проектирования полного пайплайна нужно доказать, что YOLO дает приемлемое качество на реальных видео тренировок. Аналогично для PoC чат-бота (ФТ-10) на выбранной LLM. Рекомендации (ФТ-06) в PoC не нуждаются, так как они уже реализованы в MVP.
 
-**Заключение:** **Применяем** для ФТ-07 и ФТ-10 — без PoC риск получить «модуль на словах» слишком высок. Для ФТ-06, ФТ-08, ФТ-09 PoC не требуется — логика прозрачна и покрывается unit-тестами.
+**Заключение:** **Применяем** для ФТ-07 и ФТ-10, так как без PoC риск получить неэффективный модуль слишком высок. Для ФТ-06, ФТ-08, ФТ-09 PoC не требуется, так как логика понятна и покрывается unit-тестами.
