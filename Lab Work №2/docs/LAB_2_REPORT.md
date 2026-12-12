@@ -115,7 +115,7 @@ API Backend выбран для детализации, потому что эт
 
 ### Диаграмма
 
-![Components AI](./04-components-ai.png)
+![Components AI](./04-components-AI.png)
 
 ### Описание компонентов
 
