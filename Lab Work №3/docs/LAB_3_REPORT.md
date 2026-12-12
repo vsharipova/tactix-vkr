@@ -28,7 +28,7 @@
 
 Использована диаграмма контейнеров из ЛР №2. Для детализации выбран контейнер **API Backend** (ASP.NET Core 8) - он реализует ФТ-06 и оркестрирует вызов AI Inference Service.
 
-![Диаграмма контейнеров](./02-containers.png)
+![Диаграмма контейнеров](./02-container.png)
 
 **Детализируемый контейнер:** `API Backend` (ASP.NET Core 8, C#). Внутри него далее выделяются компоненты, участвующие в ФТ-06: `RecommendationController`, `RecommendationService`, `RecommendationEngine`, `AnalyticsService`, `RecommendationRepository`, `AIClient`. Связь с контейнером `AI Inference Service` идёт через `AIClient` (gRPC), связь с `Database` - через `RecommendationRepository` (EF Core).
 
