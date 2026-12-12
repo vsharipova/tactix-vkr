@@ -10,7 +10,7 @@
 | **Ссылка на работу №1** | https://github.com/vsharipova/tactix-vkr/blob/lab-1/Lab%20Work%20№1/docs/LAB_1_REPORT.md |
 | **Ссылка на работу №2** | https://github.com/vsharipova/tactix-vkr/blob/lab-2/Lab%20Work%20№2/docs/LAB_2_REPORT.md |
 | **Хранилище** | https://github.com/vsharipova/tactix-vkr |
-| **Выбранный вариант использования** | ВИ-06 [ФТ-06] Персональные рекомендации |
+| **Выбранный вариант использования** | ФТ-06 Персональные рекомендации |
 
 **Тема:** Использование принципов проектирования на уровне методов и классов.
 
@@ -30,7 +30,7 @@
 
 ![Диаграмма контейнеров](./02-containers.png)
 
-**Детализируемый контейнер:** `API Backend` (ASP.NET Core 8, C#). Внутри него далее выделяются компоненты, участвующие в ВИ-06: `RecommendationController`, `RecommendationService`, `RecommendationEngine`, `AnalyticsService`, `RecommendationRepository`, `AIClient`. Связь с контейнером `AI Inference Service` идёт через `AIClient` (gRPC), связь с `Database` - через `RecommendationRepository` (EF Core).
+**Детализируемый контейнер:** `API Backend` (ASP.NET Core 8, C#). Внутри него далее выделяются компоненты, участвующие в ФТ-06: `RecommendationController`, `RecommendationService`, `RecommendationEngine`, `AnalyticsService`, `RecommendationRepository`, `AIClient`. Связь с контейнером `AI Inference Service` идёт через `AIClient` (gRPC), связь с `Database` - через `RecommendationRepository` (EF Core).
 
 ---
 
@@ -73,33 +73,33 @@
 | Принцип | Где применён (файл/слой) | Фрагмент кода | Что именно это даёт |
 |---|---|---|---|
 | **KISS** (делай проще) | `RecommendationEngine.cs` | `if (summary.HitFactorAvg < summary.TargetHitFactor)`<br>`    drafts.Add(new("Тренировать скорость", Rule));` | Простые `if-else` правила вместо сложной логики. Читается за секунду. |
-| **YAGNI** (не понадобится — не делай) | `RecommendationService.cs` | `// НЕ реализовано: CacheService, A/B тесты, PDF-экспорт.` | Не тратим время на фичи, которых нет в требованиях (ЛР №1). |
+| **YAGNI** (не понадобится — не делай) | `RecommendationService.cs` | `// НЕ реализовано: CacheService, A/B тесты, PDF-экспорт.` | Не тратим время на функции, которых нет в требованиях (ЛР №1). |
 | **DRY** (не повторяйся) | `AnalyticsService.cs` | `return new ProgressSummary(`<br>`    HitFactorAvg: records.Average(r => r.HitFactor)`<br>`);` | Расчет среднего Hit Factor в одном месте. И для аналитики, и для рекомендаций. |
 | **SRP** (единственная ответственность) | `RecommendationController.cs` | `var result = await _service.GetRecommendationsAsync(userId, ct);`<br>`return Ok(result);` | Контроллер только принимает HTTP. Вся логика в сервисе. |
-| **OCP** (открытость/закрытость) | `IRecommendationRule.cs` | `public interface IRecommendationRule {`<br>`    bool IsApplicable(...);`<br>`    RecommendationDraft Create(...);`<br>`}` | Чтобы добавить правило, создаем новый класс, не трогая движок. |
+| **OCP** (открытость/закрытость) | `IRecommendationRule.cs` | `public interface IRecommendationRule {`<br>`    bool IsApplicable(...);`<br>`    RecommendationDraft Create(...);`<br>`}` | Чтобы добавить правило, создаем новый класс, не трогая остальной код и функции. |
 | **LSP** (подстановка Барбары Лисков) | `IAIRecommendationClient.cs` | `public sealed class FakeAIRecommendationClient : IAIRecommendationClient { ... }` | `Fake`-клиент подставляется вместо реального gRPC без поломки сервиса. |
 | **ISP** (разделение интерфейсов) | `Repositories/` | `public interface IRecommendationRepository { ... }`<br>`public interface IResultRepository { ... }` | Отдельные узкие интерфейсы для разных функций и методов. Никакая из функций не берет на себя чужую работу. |
 | **DIP** (инверсия зависимостей) | `RecommendationService.cs` | `public RecommendationService(IAnalyticsService analytics, IRecommendationRepository repo) { ... }` | Сервис зависит от абстракций (интерфейсов), а не от конкретных классов БД. |
 
 ## 6. Дополнительные принципы разработки
 
-### 6.1 BDUF — масштабное проектирование прежде всего
+### 6.1 BDUF - масштабное проектирование прежде всего
 
 **Что это:** Подход, при котором система полностью проектируется «сверху вниз» до начала реализации - все диаграммы, все интерфейсы, все схемы БД фиксируются заранее.
 
 **Применимость в проекте:** Для «TactiX» BDUF частично применим: модель C4 (ЛР №2), ERD (п.4) и контракты ключевых интерфейсов (`IRecommendationService`, `IAIRecommendationClient`, `IRecommendationRepository`) зафиксированы до кода, потому что архитектура должна быть видна заранее для правильной разработки.
 
-**Заключение:** Применяем **частично** - на уровне архитектурных контрактов и модели данных, но **отклоняем** для деталей реализации ИИ-модулей (CV-модель, промпты чат-бота), потому что они требуют экспериментов и итераций.
+**Заключение:** Применяем **частично**, так как на уровне архитектурных контрактов и модели данных, но **отклоняем** для деталей реализации ИИ-модулей (CV-модель, промпты чат-бота), потому что они требуют экспериментов и итераций.
 
-### 6.2 SoC — разделение ответственности
+### 6.2 SoC - разделение ответственности
 
 **Что это:** Принцип, по которому система делится на части, каждая из которых отвечает за свою область (UI, бизнес-логика, доступ к данным, интеграции), и эти части минимально пересекаются.
 
-**Применимость в проекте:** SoC реализован на всех уровнях: C4-контейнеры разделены на клиентов, API, worker, AI-сервис и хранилища (ЛР №2); внутри API — на контроллеры, сервисы, домен, репозитории, интеграции (п.2); в коде — `RecommendationController` (HTTP), `RecommendationService` (оркестрация), `RecommendationEngine` (правила), `RecommendationRepository` (SQL), `AIClient` (gRPC).
+**Применимость в проекте:** SoC реализован на всех уровнях: C4-контейнеры разделены на клиентов, API, worker, AI-сервис и хранилища (ЛР №2); внутри API - на контроллеры, сервисы, домен, репозитории, интеграции (п.2); в коде — `RecommendationController` (HTTP), `RecommendationService` (оркестрация), `RecommendationEngine` (правила), `RecommendationRepository` (SQL), `AIClient` (gRPC).
 
 **Заключение:** **Применяем**, так как SoC лежит в основе всей архитектуры и прямо поддерживает SRP на уровне классов и NFR-02 (изоляция ИИ-нагрузки в отдельном контейнере).
 
-### 6.3 MVP — минимально жизнеспособный продукт
+### 6.3 MVP - минимально жизнеспособный продукт
 
 **Что это:** Подход, при котором сначала выпускается минимальная версия продукта, решающая ключевую проблему пользователя, а остальные функции добавляются по обратной связи.
 
@@ -107,7 +107,7 @@
 
 **Заключение:** **Применяем**, так как MVP зафиксирован в ЛР №1 через MoSCoW (Must — ядро), а ВКР расширяет его Should/Could-функциями. Это снижает риск «широко, но мелко».
 
-### 6.4 PoC — доказательство концепции
+### 6.4 PoC - доказательство концепции
 
 **Что это:** Реализация минимального прототипа, который доказывает, что техническое решение осуществимо (например, что CV-модель вообще детектирует попадания на видео), до вложения сил в полноценную реализацию.
 
